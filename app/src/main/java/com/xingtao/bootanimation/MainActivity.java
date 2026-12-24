@@ -33,7 +33,7 @@ public class MainActivity extends Activity {
         root.addView(title);
 
         TextView info = new TextView(this);
-        info.setText("创维 T963 · Android 9 · Magisk\n\n挂载目标：\n/factory/atv/media/bootanimation_Skyworth.zip");
+        info.setText("创维 T963 · Android 9 · Magisk\n\n挂载目标（同一动画同时挂载到两个位置）：\n/factory/atv/media/bootanimation_Skyworth.zip\n/factory/atv/media/bootanimation_Coocaa.zip");
         info.setTextColor(0xffdce6f5); info.setTextSize(14);
         info.setPadding(12, 22, 12, 22);
         root.addView(info);
@@ -108,10 +108,15 @@ public class MainActivity extends Activity {
                 put(z,"post-fs-data.sh",script(false));
                 put(z,"service.sh",script(true));
                 put(z,"uninstall.sh","#!/system/bin/sh\n# Bind mount is removed on reboot after module uninstall.\n");
-                z.putNextEntry(new ZipEntry("files/bootanimation_Skyworth.zip"));
                 byte[] buf=new byte[32768]; int n;
+                z.putNextEntry(new ZipEntry("files/bootanimation_Skyworth.zip"));
                 while((n=anim.read(buf))>0) z.write(buf,0,n);
                 z.closeEntry();
+                try (InputStream anim2 = getContentResolver().openInputStream(selected)) {
+                    z.putNextEntry(new ZipEntry("files/bootanimation_Coocaa.zip"));
+                    while((n=anim2.read(buf))>0) z.write(buf,0,n);
+                    z.closeEntry();
+                }
             }
             status.setText("模块已生成：\n"+out.getAbsolutePath()+"\n大小："+human(out.length())+
                 "\n\n在 Magisk → 模块 → 从本地安装，选择此 ZIP，安装后重启。");
@@ -127,14 +132,23 @@ public class MainActivity extends Activity {
         z.putNextEntry(new ZipEntry(name)); z.write(value.getBytes("UTF-8")); z.closeEntry();
     }
     private String script(boolean delayed) {
-        String head="#!/system/bin/sh\nMODDIR=\u0024{0%/*}\nSRC=\u0022\u0024MODDIR/files/bootanimation_Skyworth.zip\u0022\nDST=/factory/atv/media/bootanimation_Skyworth.zip\nLOG=/data/adb/XingTaoBootAnimation.log\nmkdir -p /data/adb\n";
-        String wait=delayed ? "sleep 8\n" : "";
+        String head="#!/system/bin/sh\\nMODDIR=\\u0024{0%/*}\\n"+
+            "SRC_SKY=\\u0022\\u0024MODDIR/files/bootanimation_Skyworth.zip\\u0022\\n"+
+            "SRC_COO=\\u0022\\u0024MODDIR/files/bootanimation_Coocaa.zip\\u0022\\n"+
+            "DST_SKY=/factory/atv/media/bootanimation_Skyworth.zip\\n"+
+            "DST_COO=/factory/atv/media/bootanimation_Coocaa.zip\\n"+
+            "BACKUP=/data/adb/XingTaoBootAnimation\\nLOG=/data/adb/XingTaoBootAnimation.log\\n"+
+            "mkdir -p \\u0024BACKUP\\n";
+        String wait=delayed ? "sleep 8\\n" : "";
         return head+wait+
-            "i=0\nwhile [ ! -d /factory/atv/media ] && [ \u0024i -lt 50 ]; do sleep 1; i=\u0024((i+1)); done\n"+
-            "if [ ! -d /factory/atv/media ]; then echo '[XingTao] factory path unavailable' >> \u0024LOG; exit 0; fi\n"+
-            "if [ -f \u0024DST ] && [ ! -s /data/adb/XingTaoBootAnimation/original.zip ]; then mkdir -p /data/adb/XingTaoBootAnimation; cp -p \u0024DST /data/adb/XingTaoBootAnimation/original.zip 2>> \u0024LOG; fi\n"+
-            "[ -e \u0024DST ] || touch \u0024DST\nmount -o bind \u0024SRC \u0024DST 2>> \u0024LOG\n"+
-            "if [ \u0024? -eq 0 ]; then echo '[XingTao] bind mount OK' >> \u0024LOG; else echo '[XingTao] bind mount FAILED' >> \u0024LOG; fi\n";
+            "i=0\\nwhile [ ! -d /factory/atv/media ] && [ \\u0024i -lt 50 ]; do sleep 1; i=\\u0024((i+1)); done\\n"+
+            "if [ ! -d /factory/atv/media ]; then echo '[XingTao] factory path unavailable' >> \\u0024LOG; exit 0; fi\\n"+
+            "mount_one() { SRC=\\u00241; DST=\\u00242; NAME=\\u00243; [ -f \\u0024SRC ] || { echo \\u0022[XingTao] source missing: \\u0024SRC\\u0022 >> \\u0024LOG; return 1; }; "+
+            "[ -f \\u0024DST ] && [ ! -s \\u0024BACKUP/original_\\u0024NAME.zip ] && cp -p \\u0024DST \\u0024BACKUP/original_\\u0024NAME.zip 2>> \\u0024LOG; "+
+            "[ -e \\u0024DST ] || touch \\u0024DST; mount -o bind \\u0024SRC \\u0024DST 2>> \\u0024LOG; "+
+            "if [ \\u0024? -eq 0 ]; then echo \\u0022[XingTao] \\u0024NAME bind mount OK\\u0022 >> \\u0024LOG; else echo \\u0022[XingTao] \\u0024NAME bind mount FAILED\\u0022 >> \\u0024LOG; fi; }\\n"+
+            "mount_one \\u0024SRC_SKY \\u0024DST_SKY Skyworth\\n"+
+            "mount_one \\u0024SRC_COO \\u0024DST_COO Coocaa\\n";
     }
     private String human(long n) { return n<1024?n+" B":n<1048576?String.format(Locale.US,"%.1f KB",n/1024.0):String.format(Locale.US,"%.2f MB",n/1048576.0); }
 }
