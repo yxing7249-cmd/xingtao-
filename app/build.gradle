@@ -1,0 +1,13 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.xingtao.bootanimation'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.xingtao.bootanimation'
+        minSdk 28
+        targetSdk 28
+        versionCode 1
+        versionName '1.0.0'
+    }
+}
+dependencies { implementation 'androidx.core:core:1.13.1' }
