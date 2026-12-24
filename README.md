@@ -7,8 +7,8 @@
 - 检查 desc.txt 和 part* 动画帧
 - 生成 Magisk 模块 ZIP
 - 模块尝试将动画 bind mount 到：
-  /factory/atv/media/bootanimation_Skyworth.zip
-- 首次挂载时备份原目标文件到 /data/adb/XingTaoBootAnimation/original.zip
+  /factory/atv/media/bootanimation_Skyworth.zip\n  /factory/atv/media/bootanimation_Coocaa.zip
+- 首次挂载时分别备份两个原目标文件到 /data/adb/XingTaoBootAnimation/original_Skyworth.zip 和 original_Coocaa.zip
 - 禁用或卸载模块并重启后，bind mount 随重启消失
 
 ## 构建
